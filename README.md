@@ -2,7 +2,7 @@
 
 CareerBuddy is a web app that lists remote jobs and asks a language model to estimate how exposed each job is to automation.
 
-Live site: https://career-buddy-with-ai.vercel.app
+The project is not hosted. Run it locally with the steps below.
 
 ![CareerBuddy job grid showing remote job cards with title, company, location, contract type and an automation score still loading](docs/images/careerbuddy-jobs.png)
 
@@ -60,20 +60,12 @@ Run locally:
 npm run dev
 ```
 
-## Deploy
-
-1. Import the repository into [Vercel](https://vercel.com/new). No build step is needed; the files in `api/` become serverless functions.
-2. Add `GROK_API_KEY` under the project's environment variables.
-3. Deploy. Later pushes to `main` redeploy the site once the repository is connected.
-
-After changing an environment variable, redeploy so the functions pick it up.
-
 ## What was checked
 
-Checked on 27 November 2026, on the live site:
+Checked on 27 November 2026, on a deployed copy of this code:
 
-- The page returns HTTP 200 and shows job cards loaded from Remotive.
-- `/api/grok` returned an "Invalid API Key" error from Groq, so **the AI features were not working** on the live site at that time. Job cards showed "Loading..." instead of a score.
+- The page returned HTTP 200 and showed job cards loaded from Remotive.
+- `/api/grok` returned an "Invalid API Key" error from Groq, so **the AI features did not work** in that check. Job cards showed "Loading..." instead of a score.
 
 Not verified: the AI features with a valid key, local development, filters and sorting, and the default model's availability. The project has no automated tests.
 
