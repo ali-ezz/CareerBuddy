@@ -398,7 +398,6 @@ class CareerPlatform {
             <h3 class="job-title">${job.title}</h3>
             <div class="job-company">
               <span class="company-name">${job.company_name}</span>
-              ${this.getCompanyRating(job.company_name)}
             </div>
           </div>
           <div class="ai-score ${aiScoreClass}">
@@ -467,24 +466,6 @@ class CareerPlatform {
         ` : ''}
       </div>
     `;
-  }
-
-  getCompanyRating(companyName) {
-    // Mock company rating system
-    const ratings = {
-      'Google': 4.9,
-      'Microsoft': 4.7,
-      'Apple': 4.8,
-      'Amazon': 4.2,
-      'Meta': 4.1,
-      'Netflix': 4.5
-    };
-    
-    const rating = ratings[companyName];
-    if (rating) {
-      return `<span class="company-rating">⭐ ${rating}</span>`;
-    }
-    return '';
   }
 
   formatSalary(amount) {
@@ -667,15 +648,6 @@ class CareerPlatform {
         explanation = data.explanation;
       }
 
-      // Fallback: try to extract score from explanation if not found above
-      if (score === null && explanation) {
-        const scoreMatch = explanation.match(/(\d{1,3})/);
-        if (scoreMatch) {
-          score = parseInt(scoreMatch[1]);
-          if (score > 100) score = score % 100;
-        }
-      }
-
       // --- REMOVE FALLBACK: Only use AI result, otherwise show "No result" ---
       if (score === null || isNaN(score)) score = null;
       if (!explanation || explanation.length < 5) explanation = "No result";
@@ -735,86 +707,6 @@ class CareerPlatform {
     setTimeout(() => {
       if (reminder) reminder.remove();
     }, 8000);
-  }
-
-  getFallbackAIScore(job) {
-    const title = job.title.toLowerCase();
-    const description = (job.description || '').toLowerCase();
-    const skills = (job.skills || []).map(s => s.toLowerCase());
-    const salary = job.salaryRange ? (job.salaryRange.min + job.salaryRange.max) / 2 : null;
-    const experience = job.experienceLevel ? job.experienceLevel.toLowerCase() : '';
-    const industry = job.company_name ? job.company_name.toLowerCase() : '';
-
-    // Improved logic: boost score if creative, strategic, or human-centric terms are present
-    const highSafetyKeywords = [
-      'software', 'developer', 'engineer', 'designer', 'creative', 'strategy', 'manager', 'architect', 'lead', 'senior', 'principal', 'ai', 'machine learning', 'data scientist',
-      'finance', 'accounting', 'procurement', 'storytelling', 'narrative', 'innovation', 'collaboration', 'human', 'oversight', 'communication', 'leadership', 'problem solving', 'critical thinking'
-    ];
-    const mediumSafetyKeywords = [
-      'analyst', 'consultant', 'specialist', 'coordinator', 'officer', 'advisor', 'support', 'marketing', 'sales', 'content', 'media'
-    ];
-    const lowerSafetyKeywords = [
-      'clerk', 'assistant', 'operator', 'entry', 'junior', 'data entry', 'routine', 'repetitive', 'processing'
-    ];
-
-    let score = 50;
-
-    // Add more variety based on job features
-    // 1. Salary: higher salary = higher safety
-    if (salary) {
-      if (salary > 120000) score += 10;
-      else if (salary > 80000) score += 5;
-      else if (salary < 40000) score -= 8;
-    }
-
-    // 2. Experience level: executive/senior = higher safety, entry = lower
-    if (experience.includes('executive') || experience.includes('senior') || experience.includes('lead') || experience.includes('principal')) score += 7;
-    if (experience.includes('entry') || experience.includes('junior') || experience.includes('intern')) score -= 7;
-
-    // 3. Industry/company: tech/creative/consulting = higher safety, manufacturing/admin = lower
-    if (/tech|software|creative|consult|design|ai|cloud|data|finance|research/.test(industry)) score += 5;
-    if (/manufactur|admin|clerical|support|call center|processing|logistics/.test(industry)) score -= 5;
-
-    // 4. Skills: more "soft" skills = higher safety
-    const softSkills = ['communication', 'leadership', 'problem solving', 'critical thinking', 'collaboration', 'creativity', 'strategy', 'innovation'];
-    const softSkillCount = skills.filter(s => softSkills.includes(s)).length;
-    score += softSkillCount * 2;
-
-    // 5. Keyword logic (original)
-    for (const keyword of highSafetyKeywords) {
-      if (title.includes(keyword) || description.includes(keyword)) {
-        score = Math.max(score, 80 + Math.floor(Math.random() * 15));
-        break;
-      }
-    }
-
-    for (const keyword of mediumSafetyKeywords) {
-      if (title.includes(keyword) || description.includes(keyword)) {
-        score = Math.max(score, 60 + Math.floor(Math.random() * 15));
-        break;
-      }
-    }
-
-    for (const keyword of lowerSafetyKeywords) {
-      if (title.includes(keyword) || description.includes(keyword)) {
-        score = Math.min(score, 40 + Math.floor(Math.random() * 10));
-        break;
-      }
-    }
-
-    // If description mentions "less likely to be automated", "human oversight", "requires creativity", boost score
-    if (
-      /less likely to be (heavily )?automated|human oversight|requires creativity|requires human|strategic thinking|engaging narratives|innovation|collaboration|critical thinking|problem solving/i.test(
-        description
-      )
-    ) {
-      score = Math.max(score, 85 + Math.floor(Math.random() * 10));
-    }
-
-    // Add a little randomness for variety, but keep within bounds
-    score += Math.floor(Math.random() * 7) - 3; // -3 to +3
-
-    return Math.min(Math.max(Math.round(score), 30), 98);
   }
 
   updateJobAIScore(jobId, score) {
@@ -1010,8 +902,7 @@ class CareerPlatform {
           justification = fallbackMatch[2] ? fallbackMatch[2].trim() : '';
         }
       }
-      // If still no score, fallback to 80
-      if (!score) score = '80';
+      if (!score) score = 'N/A';
       // Try to extract up to 5 concise reasons for more detail
       let bullets = [];
       if (justification) {
@@ -1024,7 +915,7 @@ class CareerPlatform {
         }
       }
       return `
-        <div style="font-weight:700;color:#0f3460;margin-bottom:6px;">Company Score: ${score}/100</div>
+        <div style="font-weight:700;color:#0f3460;margin-bottom:6px;">Company Score (AI estimate): ${score === 'N/A' ? score : `${score}/100`}</div>
         ${bullets.length > 0 ? `
         <div style="font-weight:600;color:#222;margin-bottom:2px;">Why?</div>
         <ul style="margin:0 0 0 18px;padding:0 0 0 0.5em;">
@@ -1117,7 +1008,7 @@ class CareerPlatform {
     // Skill-to-course links (AI-powered)
     let skillLinksHtml = '';
     if (job.skills && job.skills.length > 0) {
-      skillLinksHtml = `<div class="modal-skill-courses" style="margin-top:10px;"><strong>Courses for these skills:</strong><ul id="skill-course-list"></ul></div>`;
+      skillLinksHtml = `<div class="modal-skill-courses" style="margin-top:10px;"><strong>Course ideas for these skills (AI suggestions, not verified):</strong><ul id="skill-course-list"></ul></div>`;
       // Fetch course links asynchronously after modal is shown
       setTimeout(() => {
         const ul = document.getElementById('skill-course-list');
@@ -1180,7 +1071,6 @@ class CareerPlatform {
             <h2 style="margin: 0 0 8px 0; font-size: 2rem; font-weight: 700;">${job.title}</h2>
             <div style="font-size: 1.1rem; font-weight: 500;">
               <span class="company-name" style="color: #fff;">${job.company_name}</span>
-              ${this.getCompanyRating(job.company_name)}
             </div>
           </div>
           <button class="modal-close" onclick="careerPlatform.closeJobModal()" style="background: none; border: none; color: #fff; font-size: 2rem; cursor: pointer; margin-left: 24px;">×</button>
@@ -1820,11 +1710,6 @@ const enhancedStyles = `
   color: var(--neutral-700);
 }
 
-.company-rating {
-  font-size: 12px;
-  color: var(--warning);
-  margin-left: 8px;
-}
 
 .ai-score {
   display: flex;

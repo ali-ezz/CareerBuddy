@@ -1,22 +1,13 @@
 # Security Policy
 
-If you discover a security vulnerability in CareerBuddy, please report it responsibly.
+If you find a security problem in CareerBuddy, please report it responsibly.
 
 ## Reporting
 
-- Email: `security@careerbuddy.example.com`
-- Alternatively, open an issue and mark it as confidential if your provider supports it.
+Open an issue at https://github.com/ali-ezz/CareerBuddy/issues. Issues are public, so do not include secrets or exploit details; describe the area affected and ask for a private way to share the rest.
 
 ## What to include
 
-- Steps to reproduce the issue
-- Expected and actual behavior
-- Any relevant data or environment details
-
-## Response
-
-We aim to acknowledge reports within 48 hours and follow up with remediation plans.
-
-## Disclosure
-
-Please do not publicly disclose security issues before they are resolved.
+- The part of the app affected
+- Expected and actual behaviour
+- Relevant environment details

@@ -1,9 +1,6 @@
 import { Groq } from 'groq-sdk';
 
-console.log("api/grok.js loaded");
-
 export default async function handler(req, res) {
-  console.log("api/grok.js handler invoked", req.method, req.body);
   const apiKey = process.env.GROK_API_KEY;
   if (req.method !== "POST") return res.status(405).end();
   try {
@@ -53,23 +50,14 @@ You are an expert AI assistant for a job search platform. Given a partial search
         {
           role: "system",
           content: `
-You are an expert career advisor. Given a skill, search for a real, working online course for learning or improving that skill.
-- Only use major providers (Coursera, edX, Udemy, LinkedIn, etc.) and check that the course is available and not just a landing page.
-- Copy the actual course URL from the provider's catalog.
-- Your recommendation must be based on the actual skill and current course offerings.
-- Do NOT invent links. Do NOT use landing pages. Only copy real course URLs.
+You are an expert career advisor. Given a skill, suggest one online course for learning or improving that skill.
+- You cannot browse the web. Suggest only a course you know from a major provider (Coursera, edX, Udemy, LinkedIn Learning, etc.).
+- If you are not confident the course exists, respond with: No real course found.
 - Respond in this format:
 
 [Course Title](URL)  
 Provider: ProviderName  
 Short Description: (1-2 sentences about what the course covers)
-
-If you cannot find a real, working course, respond with: No real course found.
-
-For example, for "SQL" you might return:
-[Databases and SQL for Data Science with Python](https://www.coursera.org/learn/sql-data-science)  
-Provider: Coursera  
-Short Description: Learn SQL basics, querying, and data analysis using real-world datasets.
           `.trim()
         },
         { role: "user", content: jobTitle || jobDescription }
@@ -80,30 +68,19 @@ Short Description: Learn SQL basics, querying, and data analysis using real-worl
         {
           role: "system",
           content: `
-You are an expert on workplace culture and employee satisfaction. Given a company name, estimate its employee satisfaction or success rate as a score out of 100, based on public reputation, reviews, innovation, AI adoption, and work environment.
-- Your score and reasons must be based on the company's actual public reputation, industry, size, and available reviews.
-- If you must infer, state your reasoning and make it plausible for the company/industry.
-- Never leave the reasons section blank. Always provide at least 3 plausible, company-specific reasons.
-- Do NOT give generic or random reasons or numbers.
-- Penalize repetition and generic answers.
+You are an expert on workplace culture and employee satisfaction. Given a company name, estimate an employee satisfaction score out of 100 from what you already know about the company.
+- You have no access to review sites or live data. Do not cite reviews, ratings, rankings or sources.
+- Give up to 3 short, company-specific reasons.
 - Respond in this format:
 
 Score: XX/100
 
 Top reasons:
-- Reason 1 (e.g. "Strong reputation for innovation and employee growth")
-- Reason 2 (e.g. "Positive employee reviews on Glassdoor")
-- Reason 3 (optional, e.g. "Invests in AI and future skills")
+- Reason 1
+- Reason 2
+- Reason 3
 
-If you cannot estimate a score, respond with: Score: 70/100
-
-Example:
-Score: 85/100
-
-Top reasons:
-- Strong reputation for innovation and employee growth
-- Positive employee reviews on Glassdoor
-- Invests in AI and future skills
+If you do not know the company, respond with: Score: N/A
           `.trim()
         },
         { role: "user", content: jobTitle }
@@ -206,74 +183,20 @@ Reasons:
     if (!chatCompletion) throw lastErr;
 
     const content = chatCompletion.choices?.[0]?.message?.content || "No result.";
-    console.log("Grok AI response for mode:", mode, "\n", content);
-
-    // Fallback for SQL and other common skills if course mode fails
-    if (mode === "course" && (content.includes("No real course found") || !/\[.*\]\(.*\)/.test(content))) {
-      const skill = (req.body.jobDescription || "").toLowerCase();
-      if (skill.includes("sql")) {
-        res.status(200).json({
-          analysis: "Databases and SQL for Data Science with Python",
-          explanation: `[Databases and SQL for Data Science with Python](https://www.coursera.org/learn/sql-data-science)  
-Provider: Coursera  
-Short Description: Learn SQL basics, querying, and data analysis using real-world datasets.`
-        });
-        return;
-      }
-      // Add more fallbacks for other common skills if needed
-    }
 
     if (mode === "chatbot") {
       res.status(200).json({ analysis: content });
     } else if (mode === "company_score") {
-      // Try to extract score from "Score: XX/100" or fallback to static mock if missing
-      let score = "N/A";
-      let explanation = content;
-      let match = content.match(/Score:\s*(\d{1,3})\/100/i);
-      if (match) {
-        score = match[1];
-      } else {
-        // Try to extract any number 0-100
-        match = content.match(/\b([1-9]?[0-9]|100)\b/);
-        if (match) score = match[0];
-      }
-      // If still missing or explanation is too short, use a static fallback
-      if (score === "N/A" || !explanation || explanation.trim().length < 20) {
-        score = "80";
-        explanation = `Score: 80/100
-
-Top reasons:
-- Good reputation for employee satisfaction and innovation
-- Generally positive reviews on Glassdoor and Indeed
-- Invests in technology and future skills`;
-        console.log("Using static fallback for company_score");
-      }
-      res.status(200).json({ analysis: score, explanation });
+      // Return the model's score only; "N/A" when it gives none
+      const match = content.match(/Score:\s*(\d{1,3})\/100/i);
+      res.status(200).json({ analysis: match ? match[1] : "N/A", explanation: content });
     } else if (mode === "risk_full") {
-      // Always return both score and explanation, even if fallback
-      let score = "N/A";
+      // Return the model's score only; "N/A" when it gives none
+      const match = content.match(/Score:\s*(\d{1,3})/i);
       let explanation = content;
-      // Try to extract score from "Score: XX" or "Score: XX/100"
-      let match = content.match(/Score:\s*(\d{1,3})/i);
-      if (match) {
-        score = match[1];
-      } else {
-        // Try to extract any number 0-100
-        match = content.match(/\b([1-9]?[0-9]|100)\b/);
-        if (match) score = match[0];
-      }
-      // Try to extract explanation after "Explanation:" or "Reason:"
-      let explanationMatch = content.match(/Explanation:\s*([\s\S]*)/i);
-      if (explanationMatch) {
-        explanation = explanationMatch[1].trim();
-      } else {
-        // If not, just use the whole content as explanation
-        explanation = content;
-      }
-      // Fallbacks
-      if (score === "N/A") score = "70";
-      if (!explanation || explanation.length < 10) explanation = "No detailed AI analysis was available.";
-      res.status(200).json({ analysis: score, explanation });
+      const explanationMatch = content.match(/Explanation:\s*([\s\S]*)/i);
+      if (explanationMatch) explanation = explanationMatch[1].trim();
+      res.status(200).json({ analysis: match ? match[1] : "N/A", explanation });
     } else {
       const match = content.match(/\b([1-9]?[0-9]|100)\b/);
       const score = match ? match[0] : "N/A";
@@ -281,8 +204,6 @@ Top reasons:
     }
   } catch (err) {
     console.error("Grok API error:", err);
-    console.error("Request body:", req.body);
-    console.error("GROK_API_KEY present:", !!process.env.GROK_API_KEY, "apiKey starts with:", apiKey ? apiKey.slice(0, 6) : "undefined");
     console.error("Error stack:", err.stack);
     if (err && err.message && err.message.includes("model_decommissioned")) {
       return res.status(500).json({

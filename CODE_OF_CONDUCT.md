@@ -26,4 +26,4 @@ Project maintainers may remove comments, issue warnings, or block users for unac
 
 ## Reporting
 
-If you experience or witness unacceptable behavior, please contact the maintainers at `security@careerbuddy.example.com` or open a confidential issue.
+If you experience or witness unacceptable behavior, please contact the maintainer through https://github.com/ali-ezz/CareerBuddy/issues.
